@@ -1,0 +1,6 @@
+{
+  "name": "LensFlow",
+  "description": "Compact macOS Sonoma frosted liquid glass floating widget for real-time translation, grammar checking, OCR text extraction, and saved snippets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

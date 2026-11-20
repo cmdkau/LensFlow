@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LensFlow Floating Widget - Snippets Tab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 50%, #f1f5f9 0%, #e2e8f0 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .widget-container {
+      width: 360px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(40px) saturate(190%);
+      -webkit-backdrop-filter: blur(40px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 
+        0 20px 40px -15px rgba(0, 0, 0, 0.07),
+        0 0 0 1px rgba(0, 0, 0, 0.03),
+        inset 0 1px 1px rgba(255, 255, 255, 0.9);
+      overflow: hidden;
+    }
+    .card-surface {
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+    }
+    .snippet-item {
+      transition: all 0.15s ease;
+    }
+    .snippet-item:hover {
+      background: rgba(255, 255, 255, 0.9);
+      transform: translateY(-0.5px);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+    }
+    .scrollbar-none::-webkit-scrollbar {
+      display: none;
+    }
+    .scrollbar-none {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Desktop Widget (360px wide, 18px corner radius) -->
+  <div class="widget-container text-slate-800 select-none">
+    
+    <!-- Top Header (38px height) -->
+    <div class="h-[38px] px-3.5 flex items-center justify-between border-b border-black/[0.04]">
+      <div class="flex items-center space-x-2">
+        <!-- Emerald Gradient Icon -->
+        <div class="w-5 h-5 rounded-md bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center shadow-sm">
+          <svg class="w-3 h-3 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="2"/>
+            <path d="M9 3v18"/>
+            <path d="M15 9h-6"/>
+            <path d="M15 15h-6"/>
+          </svg>
+        </div>
+        <span class="text-[13px] font-semibold text-slate-800 tracking-tight">LensFlow</span>
+      </div>
+
+      <!-- Header Action Icons -->
+      <div class="flex items-center space-x-1.5 text-slate-400">
+        <button class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-black/5 text-emerald-600 transition-colors" title="Pinned to top">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
+          </svg>
+        </button>
+        <button class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-black/5 hover:text-slate-600 transition-colors" title="Close">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mode Switcher (Segmented Control with Snippets active) -->
+    <div class="px-3 pt-2.5 pb-1">
+      <div class="grid grid-cols-3 p-0.5 bg-black/[0.05] rounded-lg text-[11.5px] font-medium text-slate-500">
+        <div class="py-1 text-center rounded-[6px] transition-colors cursor-pointer hover:text-slate-700">Translate</div>
+        <div class="py-1 text-center rounded-[6px] transition-colors cursor-pointer hover:text-slate-700">Grammar</div>
+        <div class="py-1 text-center bg-white text-slate-800 rounded-[6px] shadow-sm font-semibold cursor-default">Snippets</div>
+      </div>
+    </div>
+
+    <!-- Body Content -->
+    <div class="p-3 space-y-2.5">
+      
+      <!-- Search & Filter Card -->
+      <div class="card-surface p-2.5">
+        <div class="flex items-center justify-between pb-1.5 border-b border-black/[0.04]">
+          <div class="flex items-center space-x-1.5 w-full">
+            <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" placeholder="Search saved snippets or triggers..." value="fox" class="bg-transparent text-[12px] text-slate-700 placeholder:text-slate-400 focus:outline-none w-full font-normal">
+          </div>
+          <button class="text-slate-400 hover:text-slate-600 p-0.5">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <!-- Tag filter pills -->
+        <div class="flex items-center space-x-1 pt-2 overflow-x-auto scrollbar-none">
+          <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 rounded-full cursor-pointer">All (6)</span>
+          <span class="px-2 py-0.5 text-[10px] font-medium bg-black/[0.04] text-slate-600 rounded-full hover:bg-black/[0.07] cursor-pointer">Translations</span>
+          <span class="px-2 py-0.5 text-[10px] font-medium bg-black/[0.04] text-slate-600 rounded-full hover:bg-black/[0.07] cursor-pointer">Phrases</span>
+          <span class="px-2 py-0.5 text-[10px] font-medium bg-black/[0.04] text-slate-600 rounded-full hover:bg-black/[0.07] cursor-pointer">Templates</span>
+        </div>
+      </div>
+
+      <!-- Saved Snippets List Card -->
+      <div class="card-surface p-2.5 space-y-2">
+        <div class="flex items-center justify-between text-[10.5px] font-medium text-slate-400">
+          <span>Recent Captures & Saved (2 matches)</span>
+          <span class="text-slate-400">Shortcut</span>
+        </div>
+
+        <!-- Snippet Item 1 (Highlighted / Primary Match) -->
+        <div class="snippet-item p-2 rounded-lg bg-white/70 border border-emerald-500/30 shadow-[0_1px_3px_rgba(16,185,129,0.06)] cursor-pointer">
+          <div class="flex items-center justify-between mb-1">
+            <div class="flex items-center space-x-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span class="text-[11.5px] font-semibold text-slate-800">Quick Brown Fox (Spanish)</span>
+            </div>
+            <span class="px-1.5 py-0.2 text-[9.5px] font-mono font-medium bg-slate-100 text-slate-600 rounded border border-slate-200">;fox</span>
+          </div>
+          <p class="text-[11.5px] text-slate-600 leading-snug line-clamp-2">
+            El rápido zorro marrón salta sobre el perro perezoso mientras prueba la captura de pantalla en tiempo real.
+          </p>
+          <div class="flex items-center justify-between mt-1.5 pt-1 border-t border-black/[0.03] text-[10px] text-slate-400">
+            <span>Spanish (ES) · 108 chars</span>
+            <span class="text-emerald-600 font-medium hover:underline">Insert ↵</span>
+          </div>
+        </div>
+
+        <!-- Snippet Item 2 -->
+        <div class="snippet-item p-2 rounded-lg bg-white/40 border border-black/[0.04] cursor-pointer">
+          <div class="flex items-center justify-between mb-1">
+            <div class="flex items-center space-x-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
+              <span class="text-[11.5px] font-medium text-slate-700">Screen Capture Test Phrase</span>
+            </div>
+            <span class="px-1.5 py-0.2 text-[9.5px] font-mono font-medium bg-slate-100 text-slate-600 rounded border border-slate-200">;test</span>
+          </div>
+          <p class="text-[11.5px] text-slate-500 leading-snug truncate">
+            The quick brown fox jumps over the lazy dog while testing real-time screen capture.
+          </p>
+          <div class="flex items-center justify-between mt-1.5 pt-1 border-t border-black/[0.03] text-[10px] text-slate-400">
+            <span>English · 80 chars</span>
+            <span class="text-slate-500 hover:text-emerald-600">Insert ↵</span>
+          </div>
+        </div>
+
+        <!-- Bottom Action Row -->
+        <div class="pt-1.5 flex items-center justify-between border-t border-black/[0.04]">
+          <button class="h-[25px] px-2.5 rounded-[6px] bg-white/80 hover:bg-white text-slate-700 text-[11px] font-medium border border-black/[0.08] shadow-sm flex items-center space-x-1.5 transition-all">
+            <svg class="w-3 h-3 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>New Snippet</span>
+          </button>
+          
+          <button class="h-[25px] px-2.5 rounded-[6px] bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-medium shadow-sm flex items-center space-x-1 transition-all">
+            <span>Copy Active</span>
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+            </svg>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</body>
+</html>
