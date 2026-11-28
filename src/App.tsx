@@ -8,11 +8,13 @@ import {
   ImageUp,
   Loader2,
   Pin,
+  ScanLine,
   X,
 } from 'lucide-react';
 import TranslateTab from './components/TranslateTab';
 import GrammarTab from './components/GrammarTab';
 import SnippetsTab from './components/SnippetsTab';
+import ScreenSnipOverlay from './components/ScreenSnipOverlay';
 import { extractTextFromImage } from './services/api';
 import type {
   Snippet,
@@ -77,10 +79,37 @@ export default function App() {
     saved: boolean;
   } | null>(null);
   const [isDraggingImage, setIsDraggingImage] = useState(false);
+  const [screenCapture, setScreenCapture] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
+  const widgetRef = useRef<HTMLElement | null>(null);
   const dragControls = useDragControls();
+
+  useEffect(() => {
+    if (!window.lensflowDesktop) return;
+    document.documentElement.classList.add('electron-transparent');
+    document.body.classList.add('electron-transparent');
+    return () => {
+      document.documentElement.classList.remove('electron-transparent');
+      document.body.classList.remove('electron-transparent');
+    };
+  }, []);
+
+  useEffect(() => {
+    window.lensflowDesktop?.setPinned(isPinned);
+  }, [isPinned]);
+
+  useEffect(() => {
+    const desktop = window.lensflowDesktop;
+    const widget = widgetRef.current;
+    if (!desktop || !widget) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) desktop.resizeToWidget(entry.contentRect.width, entry.contentRect.height);
+    });
+    observer.observe(widget);
+    return () => observer.disconnect();
+  }, []);
 
   const handleSaveSnippet = useCallback(
     (text: string, tag: SnippetTag, language?: string) => {
@@ -147,6 +176,23 @@ export default function App() {
     [activeTab],
   );
 
+  useEffect(() => {
+    const desktop = window.lensflowDesktop;
+    if (!desktop) return;
+    const cleanups = [
+      desktop.onSnipBegin(({ image }) => setScreenCapture(image)),
+      desktop.onSnipCancelled(() => setScreenCapture(null)),
+      desktop.onSnipCompleted((image) => {
+        setScreenCapture(null);
+        void fetch(image).then((response) => response.blob()).then(processOcrFile).catch((error: unknown) => {
+          setOcrError(error instanceof Error ? error.message : 'Could not process the selected screen area.');
+        });
+      }),
+      desktop.onSnipError((message) => setOcrError(message)),
+    ];
+    return () => cleanups.forEach((cleanup) => cleanup());
+  }, [processOcrFile]);
+
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -208,7 +254,7 @@ export default function App() {
   return (
     <main
       ref={canvasRef}
-      className="relative min-h-screen w-full sonoma-canvas flex items-center justify-center p-6 overflow-hidden select-none"
+      className={`relative min-h-screen w-full sonoma-canvas flex items-center justify-center overflow-hidden select-none ${window.lensflowDesktop ? 'p-0' : 'p-6'}`}
     >
       <input
         ref={fileInputRef}
@@ -221,6 +267,7 @@ export default function App() {
 
       {isWidgetOpen ? (
         <motion.section
+          ref={widgetRef}
           drag
           dragControls={dragControls}
           dragListener={false}
@@ -239,8 +286,8 @@ export default function App() {
         >
           {/* Header (38px) */}
           <header
-            onPointerDown={(e) => dragControls.start(e)}
-            className="h-[38px] px-3.5 flex items-center justify-between bg-white/30 border-b border-white/40 cursor-grab active:cursor-grabbing backdrop-blur-md"
+            onPointerDown={(e) => { if (!window.lensflowDesktop) dragControls.start(e); }}
+            className={`h-[38px] px-3.5 flex items-center justify-between bg-white/30 border-b border-white/40 backdrop-blur-md ${window.lensflowDesktop ? 'electron-drag-region' : 'cursor-grab active:cursor-grabbing'}`}
           >
             {/* Left: Brand Badge + Wordmark */}
             <div className="flex items-center gap-2 min-w-0">
@@ -255,6 +302,7 @@ export default function App() {
             {/* Right: OCR Upload, Pin-on-Top, Close */}
             <div
               className="flex items-center gap-0.5 shrink-0"
+              data-no-drag
               onPointerDown={(e) => e.stopPropagation()}
             >
               <button
@@ -271,6 +319,18 @@ export default function App() {
                   <ImageUp className="w-3.5 h-3.5" />
                 )}
               </button>
+
+              {window.lensflowDesktop && (
+                <button
+                  type="button"
+                  onClick={() => window.lensflowDesktop?.startSnip()}
+                  className="w-6 h-6 rounded-[6px] hover:bg-black/5 active:bg-black/10 text-[#4B5563] hover:text-emerald-700 flex items-center justify-center transition-colors cursor-pointer"
+                  title="Select an area of the screen for OCR"
+                  aria-label="Capture a screen region for OCR"
+                >
+                  <ScanLine className="w-3.5 h-3.5" />
+                </button>
+              )}
 
               <button
                 type="button"
@@ -289,7 +349,10 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setIsWidgetOpen(false)}
+                onClick={() => {
+                  if (window.lensflowDesktop) window.lensflowDesktop.hide();
+                  else setIsWidgetOpen(false);
+                }}
                 className="w-6 h-6 rounded-[6px] hover:bg-black/5 active:bg-black/10 text-[#6B7280] hover:text-[#111827] flex items-center justify-center transition-colors cursor-pointer"
                 title="Close widget"
                 aria-label="Close LensFlow widget"
@@ -446,6 +509,13 @@ export default function App() {
           </span>
           <span>Open LensFlow</span>
         </motion.button>
+      )}
+      {screenCapture && window.lensflowDesktop && (
+        <ScreenSnipOverlay
+          image={screenCapture}
+          onCancel={() => window.lensflowDesktop?.cancelSnip()}
+          onComplete={(image) => window.lensflowDesktop?.completeSnip(image)}
+        />
       )}
     </main>
   );
